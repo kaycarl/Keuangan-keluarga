@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'proyek.zip'
+      - '.github/workflows/build.yml'
 permissions:
   contents: write
 jobs:
@@ -27,8 +28,19 @@ jobs:
       - name: Build APK
         working-directory: src_app
         run: gradle assembleDebug --no-daemon
+      - name: Cari APK
+        run: |
+          find src_app -name "*.apk" -print
+          APK=$(find src_app -name "*.apk" | head -n 1)
+          test -n "$APK" || { echo "APK tidak ditemukan"; exit 1; }
+          cp "$APK" keuangan-keluarga.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: keuangan-apk
+          path: keuangan-keluarga.apk
       - name: Rilis APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          files: src_app/app/build/outputs/apk/debug/Keuangan-Keluarga.apk
+          files: keuangan-keluarga.apk
+          fail_on_unmatched_files: true
